@@ -1,0 +1,198 @@
+#define _CRT_SECURE_NO_WARNINGS
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <windows.h>
+
+// 사용자 신체 스팩
+typedef struct {
+    float weight;
+    float muscle;
+    float fat;
+    int is_set; // 0: not set, 1: set
+} UserSpec;
+
+// 운동기록 구조체
+typedef struct {
+    char name[50];
+    int sets;
+    float weight;
+    int reps;
+} ExerciseRecord;
+
+// 파일이름 상수
+const char* SPEC_FILE = "specs.txt";
+const char* HISTORY_FILE = "history.txt";
+
+// 파일에서 신체 스팩 불러오기
+void load_specs(UserSpec* spec) {
+    FILE* file = fopen(SPEC_FILE, "r");
+    if (file != NULL) {
+        if (fscanf(file, "%f %f %f", &spec->weight, &spec->muscle, &spec->fat) == 3) {
+            spec->is_set = 1;
+        }
+        else {
+            spec->is_set = 0;
+        }
+        fclose(file);
+    }
+    else {
+        spec->is_set = 0;
+    }
+}
+
+// 파일에 신체 스펙 저장하기
+void save_specs(UserSpec* spec) {
+    FILE* file = fopen(SPEC_FILE, "w");
+    if (file != NULL) {
+        fprintf(file, "%.2f %.2f %.2f\n", spec->weight, spec->muscle, spec->fat);
+        fclose(file);
+    }
+}
+
+// 1. 신체 스펙 입력 및 수정
+void set_user_specs(UserSpec* spec) {
+    printf("\n[1. Input Body Specs]\n");
+    printf("Current weight (kg): ");
+    (void)scanf("%f", &spec->weight);
+    printf("Current skeletal muscle mass (kg): ");
+    (void)scanf("%f", &spec->muscle);
+    printf("Current body fat percentage (%%): ");
+    (void)scanf("%f", &spec->fat);
+
+    spec->is_set = 1;
+    save_specs(spec);
+    printf("Body specs saved.\n");
+}
+
+// 2. 컨디션 기반 운동 루틴 추천
+void recommend_routine(UserSpec* spec) {
+    printf("\n[2. Workout Routine Recommendation]\n");
+    if (spec->is_set == 0) {
+        printf("Please complete [1. Input Body Specs] first.\n");
+        return;
+    }
+
+    int choice;
+    printf("Select today's condition:\n");
+    printf("1. Best (High energy, ready for heavy training)\n");
+    printf("2. Normal (Usual condition)\n");
+    printf("3. Tired (Light workout or recovery needed)\n");
+    printf("Choice (1-3): ");
+    (void)scanf("%d", &choice);
+
+    if (choice == 1) {
+        printf("\n[High-Intensity Routine: Upper Body / Hypertrophy]\n");
+        printf(" - Bench Press: 5 sets x 8-10 reps (Suggested base weight: %.1fkg)\n", spec->muscle * 0.8);
+        printf(" - Overhead Press: 4 sets x 10 reps\n");
+        printf(" - Pull-up / Lat Pulldown: 4 sets x 12 reps\n");
+    }
+    else if (choice == 2) {
+        printf("\n[Standard Routine: Lower Body & Core]\n");
+        printf(" - Barbell Squat: 4 sets x 10 reps\n");
+        printf(" - Leg Press: 3 sets x 12 reps\n");
+        printf(" - Plank: 3 sets (1 min each)\n");
+    }
+    else if (choice == 3) {
+        printf("\n[Low-Intensity / Recovery Routine: Cardio & Stretching]\n");
+        printf(" - Light stationary bike or treadmill: 30 min\n");
+        printf(" - Full-body stretching & foam roller: 15 min\n");
+    }
+    else {
+        printf("Invalid input.\n");
+    }
+}
+
+// 3. 오늘의 운동 기록 저장
+void record_workout() {
+    printf("\n[3. Record Workout]\n");
+    ExerciseRecord rec;
+
+    printf("Exercise name (e.g., BenchPress): ");
+    (void)scanf("%49s", rec.name);
+    printf("Sets: ");
+    (void)scanf("%d", &rec.sets);
+    printf("Weight (kg): ");
+    (void)scanf("%f", &rec.weight);
+    printf("Reps: ");
+    (void)scanf("%d", &rec.reps);
+
+    FILE* file = fopen(HISTORY_FILE, "a");
+    if (file != NULL) {
+        fprintf(file, "%s %d %.2f %d\n", rec.name, rec.sets, rec.weight, rec.reps);
+        fclose(file);
+        printf("Workout record saved to file!\n");
+    }
+    else {
+        printf("Failed to open file.\n");
+    }
+}
+
+// 4. 운동 기록 조회
+void view_history() {
+    printf("\n[4. Workout History]\n");
+    FILE* file = fopen(HISTORY_FILE, "r");
+    if (file == NULL) {
+        printf("No workout records found.\n");
+        return;
+    }
+
+    ExerciseRecord rec;
+    int idx = 1;
+    printf("----------------------------------------\n");
+    while (fscanf(file, "%49s %d %f %d", rec.name, &rec.sets, &rec.weight, &rec.reps) == 4) {
+        printf("[%d] Exercise: %s | Weight: %.1fkg | Sets: %d | Reps: %d\n",
+            idx++, rec.name, rec.weight, rec.sets, rec.reps);
+    }
+    printf("----------------------------------------\n");
+    fclose(file);
+}
+
+int main() {
+    SetConsoleOutputCP(65001);
+    SetConsoleCP(65001);
+
+    UserSpec spec;
+    load_specs(&spec);
+
+    int menu;
+    while (1) {
+        printf("\n==========================================\n");
+        printf("C Workout & Condition Management Program\n");
+        printf("==========================================\n");
+        printf("1. Input / Update Body Specs\n");
+        printf("2. Get Today's Workout Routine\n");
+        printf("3. Save Today's Workout Record\n");
+        printf("4. View Workout History\n");
+        printf("5. Exit\n");
+        printf("\nSelect menu (1-5): ");
+
+        if (scanf("%d", &menu) != 1) {
+            printf("Please enter a number.\n");
+            while (getchar() != '\n');
+            continue;
+        }
+
+        switch (menu) {
+        case 1:
+            set_user_specs(&spec);
+            break;
+        case 2:
+            recommend_routine(&spec);
+            break;
+        case 3:
+            record_workout();
+            break;
+        case 4:
+            view_history();
+            break;
+        case 5:
+            printf("\nExiting program. Keep lifting!\n");
+            exit(0);
+        default:
+            printf("Please enter a valid menu number.\n");
+        }
+    }
+    return 0;
+}
